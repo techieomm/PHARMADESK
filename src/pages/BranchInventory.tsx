@@ -3,7 +3,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useBranch } from '@/context/BranchContext';
 import { inventoryService, medicineService } from '@/services/api';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { BranchInventory as InventoryType, Medicine } from '@/types';
+import { BranchInventory as InventoryType, Medicine, StockMovement } from '@/types';
 import { 
   Card, 
   StatCard, 
@@ -17,7 +17,7 @@ import {
   Toolbar, 
   Skeleton 
 } from '@/components/common';
-import { formatCurrency, formatDualUnitStock, getStockStatus } from '@/utils/formatters';
+import { formatCurrency, formatDate, formatDualUnitStock, getStockStatus, formatMonthYear, getMovementTypeInfo } from '@/utils/formatters';
 import { exportToExcel } from '@/utils/exporter';
 import { 
   Boxes, 
@@ -37,6 +37,7 @@ export const BranchInventory: React.FC = () => {
 
   const [inventory, setInventory] = useState<InventoryType[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
+  const [lastMovements, setLastMovements] = useState<Record<string, StockMovement>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBranchFilter, setSelectedBranchFilter] = useState<string>(selectedBranchId);
@@ -66,12 +67,14 @@ export const BranchInventory: React.FC = () => {
         ? (selectedBranchFilter === 'all' ? undefined : selectedBranchFilter)
         : (user?.primary_branch_id || undefined);
 
-      const [invData, medData] = await Promise.all([
+      const [invData, medData, lastMoves] = await Promise.all([
         inventoryService.getBranchInventory(branchIdParam),
         medicineService.getMedicines(),
+        inventoryService.getLastStockMovements(branchIdParam).catch(() => ({})),
       ]);
       setInventory(invData);
       setMedicines(medData);
+      setLastMovements(lastMoves as Record<string, StockMovement>);
     } catch (e) {
       console.error('Failed to load inventory:', e);
     } finally {
@@ -166,6 +169,7 @@ export const BranchInventory: React.FC = () => {
     return {
       medicine: med,
       inventory: inv,
+      lastMove: lastMovements[med.id],
       stockPieces,
       isOut: statusInfo.isOutOfStock,
       isLow: statusInfo.isLowStock,
@@ -206,7 +210,9 @@ export const BranchInventory: React.FC = () => {
       'Loose Pieces': it.dual.loosePieces,
       'Dual Unit Display': it.dual.display,
       'Batch Number': it.inventory?.batch_number || '',
+      'Manufacture Date': it.inventory?.manufacture_date || '',
       'Expiry Date': it.inventory?.expiry_date || '',
+      'Last Stock Update': it.lastMove ? `${getMovementTypeInfo(it.lastMove.movement_type).label} (${it.lastMove.quantity_pieces} pcs, ${formatDate(it.lastMove.created_at)})` : '',
       'Status': it.isOut ? 'Out of Stock' : it.isLow ? 'Low Stock' : 'In Stock',
     }));
     exportToExcel(exportData, 'BajrangPharmacy_Branch_Inventory', 'Stock');
@@ -324,7 +330,8 @@ export const BranchInventory: React.FC = () => {
                   <th className="py-3 px-3">Dosage / Pack</th>
                   <th className="py-3 px-3">Available Stock (Dual-Unit)</th>
                   <th className="py-3 px-3 text-center">Stock Status</th>
-                  <th className="py-3 px-3">Batch / Expiry</th>
+                  <th className="py-3 px-3">Batch / Mfg / Expiry</th>
+                  <th className="py-3 px-3">Last Stock Update</th>
                   <th className="py-3 px-3 text-right">Selling Price</th>
                   <th className="py-3 px-3 text-center">Action</th>
                 </tr>
@@ -365,7 +372,23 @@ export const BranchInventory: React.FC = () => {
 
                     <td className="py-3 px-3 text-[11px] text-charcoal-600">
                       <div>Batch: <span className="font-mono font-medium text-charcoal-800">{item.inventory?.batch_number || '-'}</span></div>
-                      <div>Exp: <span className="font-medium text-charcoal-800">{item.inventory?.expiry_date || '-'}</span></div>
+                      <div>Mfg: <span className="font-medium text-charcoal-800">{formatMonthYear(item.inventory?.manufacture_date)}</span></div>
+                      <div>Exp: <span className="font-medium text-charcoal-800">{formatMonthYear(item.inventory?.expiry_date)}</span></div>
+                    </td>
+
+                    <td className="py-3 px-3">
+                      {item.lastMove ? (
+                        <>
+                          <Badge variant={getMovementTypeInfo(item.lastMove.movement_type).variant} size="sm" className="font-bold">
+                            {getMovementTypeInfo(item.lastMove.movement_type).label}
+                          </Badge>
+                          <div className="text-[10px] text-charcoal-500 mt-1">
+                            {item.lastMove.quantity_pieces > 0 ? '+' : ''}{item.lastMove.quantity_pieces} pcs • {formatDate(item.lastMove.created_at)}
+                          </div>
+                        </>
+                      ) : (
+                        <span className="text-[10px] text-charcoal-400">No movement yet</span>
+                      )}
                     </td>
 
                     <td className="py-3 px-3 text-right">

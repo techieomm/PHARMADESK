@@ -157,6 +157,7 @@ export interface InventoryBatch {
   branch_id: string;
   medicine_id: string;
   batch_number: string;
+  manufacture_date?: string; // YYYY-MM-DD
   expiry_date: string; // YYYY-MM-DD
   stock_pieces: number;
   mrp: number;
@@ -177,6 +178,7 @@ export interface BranchInventory {
   stock_pieces: number;
   rack_location?: string;
   batch_number?: string;
+  manufacture_date?: string;
   expiry_date?: string;
   last_restocked_at?: string;
   updated_at: string;
@@ -388,6 +390,7 @@ export interface PurchaseItem {
   purchase_invoice_id: string;
   medicine_id: string;
   batch_number: string;
+  manufacture_date?: string;
   expiry_date: string;
   unit_type: 'strip' | 'piece' | 'pack';
   quantity_units: number;

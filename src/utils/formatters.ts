@@ -43,6 +43,40 @@ export const formatDate = (dateString: string | null | undefined, includeTime = 
 };
 
 /**
+ * Format a YYYY-MM-DD date as "Nov 2027" (pharmacy strips print Mfg/Exp as month-year)
+ */
+export const formatMonthYear = (dateString: string | null | undefined): string => {
+  if (!dateString) return '-';
+  const d = new Date(`${dateString.slice(0, 10)}T00:00:00`);
+  if (isNaN(d.getTime())) return '-';
+  return new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(d);
+};
+
+/**
+ * Human label + colour for the last stock movement type
+ */
+export const getMovementTypeInfo = (
+  type: string | null | undefined
+): { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'brand' | 'neutral' } => {
+  switch (type) {
+    case 'purchase':
+      return { label: 'Purchase', variant: 'success' };
+    case 'sale':
+      return { label: 'Sale', variant: 'info' };
+    case 'return':
+      return { label: 'Sales Return', variant: 'warning' };
+    case 'adjustment_add':
+      return { label: 'Manual Add', variant: 'brand' };
+    case 'adjustment_sub':
+      return { label: 'Manual Reduce', variant: 'danger' };
+    case 'transfer':
+      return { label: 'Transfer', variant: 'neutral' };
+    default:
+      return { label: 'No history', variant: 'neutral' };
+  }
+};
+
+/**
  * Convert pieces into dual-unit readable format:
  * Example: 104 pieces (10 pcs/strip) => "10 strips + 4 pcs (104 total)"
  */

@@ -32,6 +32,7 @@ export const Purchases: React.FC = () => {
   const [invoiceDate, setInvoiceDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [selectedMedId, setSelectedMedId] = useState<string>('');
   const [batchNumber, setBatchNumber] = useState<string>('');
+  const [mfgDate, setMfgDate] = useState<string>('');
   const [expiryDate, setExpiryDate] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(10);
   const [freeQuantity, setFreeQuantity] = useState<number>(0);
@@ -85,6 +86,10 @@ export const Purchases: React.FC = () => {
       alert('Please fill all mandatory fields (Supplier, Bill No, Medicine, Batch, Expiry)');
       return;
     }
+    if (mfgDate && mfgDate >= expiryDate) {
+      alert('Manufacturing date must be earlier than the expiry date');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -104,6 +109,7 @@ export const Purchases: React.FC = () => {
           {
             medicine_id: selectedMedId,
             batch_number: batchNumber,
+            manufacture_date: mfgDate || undefined,
             expiry_date: expiryDate,
             quantity_units: quantity,
             pieces_per_unit: piecesPerUnit,
@@ -120,6 +126,7 @@ export const Purchases: React.FC = () => {
       setInvoiceNumber('');
       setBatchNumber('');
       setExpiryDate('');
+      setMfgDate('');
       await loadData();
     } catch (err: any) {
       alert(err.message || 'Purchase entry failed');
@@ -267,11 +274,23 @@ export const Purchases: React.FC = () => {
             />
             <Input
               type="date"
+              label="Manufacturing Date"
+              value={mfgDate}
+              max={expiryDate || undefined}
+              onChange={(e) => setMfgDate(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              type="date"
               label="Expiry Date"
               value={expiryDate}
+              min={mfgDate || undefined}
               onChange={(e) => setExpiryDate(e.target.value)}
               required
             />
+            <div />
           </div>
 
           <div className="grid grid-cols-3 gap-3">

@@ -64,6 +64,7 @@ export interface CreatePurchaseParams {
   items: Array<{
     medicine_id: string;
     batch_number: string;
+    manufacture_date?: string;
     expiry_date: string;
     quantity_units: number;
     pieces_per_unit: number;

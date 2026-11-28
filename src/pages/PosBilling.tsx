@@ -30,6 +30,7 @@ import {
   formatDualUnitStock,
   calculatePieces,
   getStockStatus,
+  formatMonthYear,
 } from '@/utils/formatters';
 import {
   allocateFefoStock,
@@ -733,8 +734,13 @@ export const PosBilling: React.FC = () => {
                           <span className="font-mono font-semibold text-charcoal-800 block">
                             {item.selectedBatch?.batch_number || 'AUTO-FEFO'}
                           </span>
+                          {item.selectedBatch?.manufacture_date && (
+                            <span className="text-[10px] text-charcoal-500 block">
+                              Mfg: {formatMonthYear(item.selectedBatch.manufacture_date)}
+                            </span>
+                          )}
                           <span className="text-[10px] text-charcoal-500 block">
-                            Exp: {item.selectedBatch?.expiry_date || '—'}
+                            Exp: {item.selectedBatch?.expiry_date ? formatMonthYear(item.selectedBatch.expiry_date) : '—'}
                           </span>
                         </td>
 
@@ -1026,6 +1032,15 @@ export const PosBilling: React.FC = () => {
               const medBatches = getSellableBatches(med.id);
               const totalStockPieces = medBatches.reduce((acc, curr) => acc + curr.stock_pieces, 0);
               const stockStatus = getStockStatus(totalStockPieces, med.min_stock_alert);
+              // FEFO: first sellable batch = earliest expiry
+              const fefoBatch = medBatches[0];
+              const daysToExpiry = fefoBatch?.expiry_date ? getDaysUntilExpiry(fefoBatch.expiry_date) : null;
+              const expiryClass =
+                daysToExpiry !== null && daysToExpiry <= 90
+                  ? 'text-rose-600 font-semibold'
+                  : daysToExpiry !== null && daysToExpiry <= 180
+                  ? 'text-amber-700 font-semibold'
+                  : 'text-charcoal-600';
 
               return (
                 <div
@@ -1047,6 +1062,15 @@ export const PosBilling: React.FC = () => {
                     <p className="text-xs text-charcoal-500 truncate mt-0.5">
                       {med.generic_name} • {med.packaging_label}
                     </p>
+                    {fefoBatch && (
+                      <p className="text-[11px] mt-0.5 truncate text-charcoal-500">
+                        {fefoBatch.manufacture_date && (
+                          <span>Mfg: <b className="text-charcoal-700">{formatMonthYear(fefoBatch.manufacture_date)}</b> • </span>
+                        )}
+                        <span className={expiryClass}>Exp: {formatMonthYear(fefoBatch.expiry_date)}</span>
+                        <span> • B: {fefoBatch.batch_number}</span>
+                      </p>
+                    )}
                   </div>
 
                   <div className="text-right shrink-0">

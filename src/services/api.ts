@@ -647,6 +647,7 @@ export const inventoryService = {
             stock_pieces: Number(batch.stock_pieces) || 0,
             rack_location: batch.rack_location,
             batch_number: batch.batch_number,
+            manufacture_date: batch.manufacture_date,
             expiry_date: batch.expiry_date,
             updated_at: batch.updated_at,
             medicine: batch.medicine,
@@ -664,6 +665,7 @@ export const inventoryService = {
             if (firstPositive) {
               existing.batch_number = firstPositive.batch_number;
               existing.expiry_date = firstPositive.expiry_date;
+              existing.manufacture_date = firstPositive.manufacture_date;
             }
           }
         }
@@ -705,6 +707,30 @@ export const inventoryService = {
       assertLiveDatabase();
       return localDb.adjustStockAtomic(params);
     }
+  },
+
+  /**
+   * Latest stock movement (purchase / sale / return / adjustment / transfer)
+   * per medicine, keyed by medicine_id. When several branches are shown,
+   * the most recent movement across them wins.
+   */
+  async getLastStockMovements(branchId?: string): Promise<Record<string, StockMovement>> {
+    if (!isSupabaseConfigured()) return {};
+    const { data, error } = await supabase.rpc('get_last_stock_movements', {
+      p_branch_id: branchId && branchId !== 'all' ? branchId : null,
+    });
+    if (error) {
+      console.warn('get_last_stock_movements unavailable:', error.message);
+      return {};
+    }
+    const map: Record<string, StockMovement> = {};
+    for (const row of (data || []) as StockMovement[]) {
+      const prev = map[row.medicine_id];
+      if (!prev || (row.created_at || '') > (prev.created_at || '')) {
+        map[row.medicine_id] = row;
+      }
+    }
+    return map;
   },
 
   async getStockMovements(branchId?: string, medicineId?: string): Promise<StockMovement[]> {
