@@ -31,9 +31,17 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  // Branches are protected by RLS, so they can only be read once the user is signed in.
+  // Re-fetch whenever the logged-in user changes (login / logout), not just on first mount.
   useEffect(() => {
+    if (!user) {
+      setBranches([]);
+      setIsLoadingBranches(false);
+      return;
+    }
+    setIsLoadingBranches(true);
     refreshBranches();
-  }, []);
+  }, [user?.id]);
 
   // When user logs in or changes, adjust branch selection according to role
   useEffect(() => {
