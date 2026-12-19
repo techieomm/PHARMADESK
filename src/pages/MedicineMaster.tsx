@@ -31,6 +31,44 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
+// Dosage form options (shared by filter + add/edit form)
+const DOSAGE_FORM_OPTIONS = [
+  { value: 'Tablet', label: 'Tablet' },
+  { value: 'Capsule', label: 'Capsule' },
+  { value: 'Syrup', label: 'Syrup' },
+  { value: 'Injection', label: 'Injection' },
+  { value: 'Ointment', label: 'Ointment / Cream' },
+  { value: 'Drops', label: 'Drops' },
+  { value: 'Inhaler', label: 'Inhaler' },
+  { value: 'Suspension', label: 'Suspension' },
+  { value: 'Powder', label: 'Powder' },
+  { value: 'Tube', label: 'Tube' },
+  { value: 'Multivitamin', label: 'Multivitamin' },
+  { value: 'Ear Drops', label: 'Ear Drops' },
+  { value: 'Nose Drops', label: 'Nose Drops' },
+  { value: 'Mouth Drops', label: 'Mouth Drops' },
+];
+
+// Each dosage form gets its own bold, high-contrast colour (readable from far away)
+const DOSAGE_FORM_STYLES: Record<string, string> = {
+  'Tablet': 'bg-blue-600 text-white',
+  'Capsule': 'bg-orange-500 text-white',
+  'Syrup': 'bg-rose-600 text-white',
+  'Injection': 'bg-red-700 text-white',
+  'Ointment': 'bg-teal-600 text-white',
+  'Drops': 'bg-cyan-600 text-white',
+  'Inhaler': 'bg-indigo-600 text-white',
+  'Suspension': 'bg-fuchsia-600 text-white',
+  'Powder': 'bg-amber-600 text-white',
+  'Tube': 'bg-emerald-600 text-white',
+  'Multivitamin': 'bg-lime-600 text-white',
+  'Ear Drops': 'bg-purple-600 text-white',
+  'Nose Drops': 'bg-sky-600 text-white',
+  'Mouth Drops': 'bg-pink-600 text-white',
+};
+const getFormStyle = (form: string) => DOSAGE_FORM_STYLES[form] || 'bg-charcoal-700 text-white';
+
+
 export const MedicineMaster: React.FC = () => {
   const { user } = useAuth();
   const [medicines, setMedicines] = useState<Medicine[]>([]);
@@ -318,16 +356,7 @@ export const MedicineMaster: React.FC = () => {
               size="md"
               value={selectedDosage}
               onChange={(e) => setSelectedDosage(e.target.value)}
-              options={[
-                { value: 'all', label: 'All Dosage Forms' },
-                { value: 'Tablet', label: 'Tablet' },
-                { value: 'Capsule', label: 'Capsule' },
-                { value: 'Syrup', label: 'Syrup' },
-                { value: 'Injection', label: 'Injection' },
-                { value: 'Ointment', label: 'Ointment / Cream' },
-                { value: 'Drops', label: 'Drops' },
-                { value: 'Inhaler', label: 'Inhaler' }
-              ]}
+              options={[{ value: 'all', label: 'All Dosage Forms' }, ...DOSAGE_FORM_OPTIONS]}
             />
           </div>
 
@@ -404,10 +433,16 @@ export const MedicineMaster: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-3">
-                        <Badge variant="neutral" size="sm" className="mr-1.5 font-medium">
+                        <span className={`inline-block mr-2 px-2.5 py-1 rounded-md text-xs font-extrabold uppercase tracking-wide shadow-sm ${getFormStyle(med.dosage_form)}`}>
                           {med.dosage_form}
-                        </Badge>
-                        <span className="text-charcoal-700">{med.strength || '-'}</span>
+                        </span>
+                        {med.strength ? (
+                          <span className="inline-block px-2.5 py-1 rounded-md text-sm font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                            {med.strength}
+                          </span>
+                        ) : (
+                          <span className="text-charcoal-400">-</span>
+                        )}
                       </td>
 
                       <td className="py-3 px-3">
@@ -524,15 +559,7 @@ export const MedicineMaster: React.FC = () => {
               label="Dosage Form *"
               value={formData.dosage_form}
               onChange={(e) => setFormData({ ...formData, dosage_form: e.target.value })}
-              options={[
-                { value: 'Tablet', label: 'Tablet' },
-                { value: 'Capsule', label: 'Capsule' },
-                { value: 'Syrup', label: 'Syrup' },
-                { value: 'Injection', label: 'Injection' },
-                { value: 'Ointment', label: 'Ointment / Cream' },
-                { value: 'Drops', label: 'Drops' },
-                { value: 'Inhaler', label: 'Inhaler' },
-              ]}
+              options={DOSAGE_FORM_OPTIONS}
             />
 
             <Select
